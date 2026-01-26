@@ -1,4 +1,4 @@
-import 'dart:io';
+
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -37,6 +37,18 @@ class DatabaseHelper {
     )
     ''');
 
+    // جدول لحفظ التعليقات المعجبة
+    await db.execute('''
+    CREATE TABLE comment_likes(
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      post_id TEXT NOT NULL,
+      comment_id TEXT NOT NULL,
+      is_liked INTEGER DEFAULT 1,
+      likes_count INTEGER DEFAULT 0,
+      UNIQUE(post_id, comment_id)
+    )
+    ''');
+
     // إنشاء صف فارغ للمستخدم الأول
     await db.insert('user', {'id': 1, 'is_synced': 0});
   }
@@ -58,5 +70,43 @@ class DatabaseHelper {
       where: 'id = ?',
       whereArgs: [1],
     );
+  }
+
+  // دوال إدارة الإعجابات بالتعليقات
+  Future<void> saveCommentLike(
+    String postId,
+    String commentId,
+    bool isLiked,
+    int likesCount,
+  ) async {
+    final db = await instance.database;
+    await db.insert(
+      'comment_likes',
+      {
+        'post_id': postId,
+        'comment_id': commentId,
+        'is_liked': isLiked ? 1 : 0,
+        'likes_count': likesCount,
+      },
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
+  Future<Map<String, dynamic>?> getCommentLike(
+    String postId,
+    String commentId,
+  ) async {
+    final db = await instance.database;
+    final result = await db.query(
+      'comment_likes',
+      where: 'post_id = ? AND comment_id = ?',
+      whereArgs: [postId, commentId],
+    );
+    return result.isNotEmpty ? result.first : null;
+  }
+
+  Future<List<Map<String, dynamic>>> getAllCommentLikes() async {
+    final db = await instance.database;
+    return await db.query('comment_likes');
   }
 }

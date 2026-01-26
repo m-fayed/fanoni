@@ -11,14 +11,50 @@ import 'package:sanaa_artl/features/community/models/post.dart';
 import 'package:sanaa_artl/features/community/views/widgets/comments_sheet.dart';
 import 'package:sanaa_artl/features/community/views/image_gallery_viewer.dart';
 import 'package:sanaa_artl/features/settings/controllers/theme_provider.dart';
+import 'package:sanaa_artl/features/profile/views/profile_view.dart';
 
-class PostCard extends StatelessWidget {
+class PostCard extends StatefulWidget {
   final Post post;
 
   const PostCard({super.key, required this.post});
 
   @override
+  State<PostCard> createState() => _PostCardState();
+}
+
+class _PostCardState extends State<PostCard> {
+  late bool _isFollowing;
+
+  @override
+  void initState() {
+    super.initState();
+    _isFollowing = false;
+  }
+
+  void _toggleFollow() {
+    setState(() {
+      _isFollowing = !_isFollowing;
+    });
+    // TODO: Add API call to follow/unfollow
+  }
+
+  void _navigateToProfile(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ProfilePage(
+          userId: widget.post.author.id,
+          username: widget.post.author.name,
+          avatarUrl: widget.post.author.profileImage,
+          isFollowing: _isFollowing,
+        ),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final post = widget.post;
     final themeProvider = Provider.of<ThemeProvider>(context);
     final isDark = themeProvider.isDarkMode;
 
@@ -39,95 +75,114 @@ class PostCard extends StatelessWidget {
             children: [
               // Header
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                 child: Row(
                   children: [
                     //! صورة المستخدم
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
-                          width: 1.5,
+                    GestureDetector(
+                      onTap: () => _navigateToProfile(context),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Theme.of(context).primaryColor.withValues(alpha: 0.3),
+                            width: 1.5,
+                          ),
+                        ),
+                        child: CircleAvatar(
+                          backgroundColor: Theme.of(context).primaryColor,
+                          backgroundImage: widget.post.author.profileImage.isNotEmpty
+                              ? _getImageProvider(widget.post.author.profileImage)
+                              : null,
+                          child: widget.post.author.profileImage.isEmpty
+                              ? const Icon(
+                                  Icons.person,
+                                  color: Colors.white,
+                                  size: 18,
+                                )
+                              : null,
                         ),
                       ),
-                      child: CircleAvatar(
-                        backgroundColor: Theme.of(context).primaryColor,
-                        backgroundImage: post.author.profileImage.isNotEmpty
-                            ? _getImageProvider(post.author.profileImage)
-                            : null,
-                        child: post.author.profileImage.isEmpty
-                            ? const Icon(
-                                Icons.person,
-                                color: Colors.white,
-                                size: 18,
-                              )
-                            : null,
-                      ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     //! اسم المستخدم وتاريخ النشر
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            post.author.name,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w600,
-                              fontSize: 15,
-                              color: AppColors.getTextColor(isDark),
+                      child: GestureDetector(
+                        onTap: () => _navigateToProfile(context),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.post.author.name,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                                color: AppColors.getTextColor(isDark),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _formatDate(post.timestamp),
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: AppColors.getSubtextColor(isDark),
+                            const SizedBox(height: 1),
+                            Text(
+                              _formatDate(widget.post.timestamp),
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: AppColors.getSubtextColor(isDark),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                     //! زر المتابعة
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFB48609).withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(
-                          color: Colors.blue.withValues(alpha: 0.3),
-                          width: 1,
+                    GestureDetector(
+                      onTap: _toggleFollow,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
                         ),
-                      ),
-                      child: const Text(
-                        "متابعة",
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Color(0xFF0A0A0A),
-                          fontWeight: FontWeight.w700,
+                        decoration: BoxDecoration(
+                          color: _isFollowing
+                              ? Colors.green.withValues(alpha: 0.1)
+                              : const Color(0xFFB48609).withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(5),
+                          border: Border.all(
+                            color: _isFollowing
+                                ? Colors.green.withValues(alpha: 0.3)
+                                : Colors.blue.withValues(alpha: 0.3),
+                            width: 1,
+                          ),
                         ),
+                        child: _isFollowing
+                            ? const Icon(
+                                Icons.check,
+                                size: 14,
+                                color: Colors.green,
+                              )
+                            : const Text(
+                                "متابعة",
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Color(0xFF0A0A0A),
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 6),
                     //! زر القائمة
                     Container(
-                      width: 36,
-                      height: 36,
+                      width: 32,
+                      height: 32,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: Colors.grey.withValues(alpha: 0.1),
                       ),
                       child: IconButton(
-                        icon: const Icon(Icons.more_horiz, size: 20),
+                        icon: const Icon(Icons.more_horiz, size: 18),
                         padding: EdgeInsets.zero,
                         color: AppColors.getSubtextColor(isDark),
                         onPressed: () => _showPostMenu(context, isDark),
@@ -168,7 +223,7 @@ class PostCard extends StatelessWidget {
               );
             },
             child: AspectRatio(
-              aspectRatio: 4 / 5,
+              aspectRatio: 1 / 1.01,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -310,7 +365,7 @@ class PostCard extends StatelessWidget {
     return Expanded(
       child: InkWell(
         onTap: () {
-          context.read<CommunityProvider>().toggleLike(post.id);
+          context.read<CommunityProvider>().toggleLike(widget.post.id);
         },
         child: Container(
           height: 40,
@@ -318,9 +373,9 @@ class PostCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
-                post.isLiked ? Icons.thumb_up : Icons.thumb_up_alt_outlined,
+                widget.post.isLiked ? Icons.thumb_up : Icons.thumb_up_alt_outlined,
                 size: 18,
-                color: post.isLiked
+                color: widget.post.isLiked
                     ? const Color(0xFFB48609)
                     : AppColors.getSubtextColor(isDark),
               ),
@@ -328,7 +383,7 @@ class PostCard extends StatelessWidget {
               Text(
                 "إعجاب",
                 style: TextStyle(
-                  color: post.isLiked
+                  color: widget.post.isLiked
                       ? const Color(0xFFB48609)
                       : AppColors.getSubtextColor(isDark),
                   fontSize: 14,
@@ -350,7 +405,7 @@ class PostCard extends StatelessWidget {
             context: context,
             isScrollControlled: true,
             backgroundColor: Colors.transparent,
-            builder: (context) => CommentsSheet(postId: post.id),
+            builder: (context) => CommentsSheet(postId: widget.post.id),
           );
         },
         child: Container(
@@ -383,7 +438,7 @@ class PostCard extends StatelessWidget {
     return Expanded(
       child: InkWell(
         onTap: () async {
-          final postLink = 'https://example.com/post/${post.id}';
+          final postLink = 'https://example.com/post/${widget.post.id}';
           await Clipboard.setData(ClipboardData(text: postLink));
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -452,7 +507,7 @@ class PostCard extends StatelessWidget {
               ),
 
               // Menu Items
-              if (post.author.id == 'current_user') ...[
+              if (widget.post.author.id == 'current_user') ...[
                 _buildMenuItem(
                   context,
                   icon: Icons.edit,
@@ -465,7 +520,7 @@ class PostCard extends StatelessWidget {
                   title: 'حذف المنشور',
                   color: Colors.red,
                   onTap: () {
-                    context.read<CommunityProvider>().deletePost(post.id);
+                    context.read<CommunityProvider>().deletePost(widget.post.id);
                     Navigator.pop(context);
                   },
                 ),

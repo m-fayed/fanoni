@@ -64,7 +64,6 @@ class _AddReelPageState extends State<AddReelPage> {
     try {
       final FilePickerResult? result = await FilePicker.platform.pickFiles(
         type: FileType.video,
-        compressionQuality: 0,
       );
 
       if (result != null && result.files.single.path != null) {

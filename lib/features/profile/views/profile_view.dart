@@ -19,8 +19,15 @@ class ProfilePage extends StatefulWidget {
   final String? userId;
   final String? username;
   final String? avatarUrl;
+  final bool isFollowing;
 
-  const ProfilePage({super.key, this.userId, this.username, this.avatarUrl});
+  const ProfilePage({
+    super.key, 
+    this.userId, 
+    this.username, 
+    this.avatarUrl,
+    this.isFollowing = false,
+  });
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -194,9 +201,10 @@ class _ProfilePageState extends State<ProfilePage> {
                       else ...[
                         Consumer<ReelProvider>(
                           builder: (context, reelProvider, child) {
-                            final isFollowing = widget.userId != null
-                                ? reelProvider.isFollowing(widget.userId!)
-                                : false;
+                            final isFollowing = widget.isFollowing ||
+                                (widget.userId != null
+                                    ? reelProvider.isFollowing(widget.userId!)
+                                    : false);
 
                             return Expanded(
                               child: _buildActionButton(

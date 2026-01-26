@@ -19,14 +19,14 @@ class CustomBottomNavigationBar extends StatelessWidget {
     final isDark = Provider.of<ThemeProvider>(context).isDarkMode;
 
     return Container(
-      height: 80,
+      height: 65,
       decoration: BoxDecoration(
         color: AppColors.getCardColor(isDark),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 8,
-            offset: const Offset(0, -2),
+            blurRadius: 6,
+            offset: const Offset(0, -1),
           ),
         ],
       ),
@@ -54,9 +54,9 @@ class CustomBottomNavigationBar extends StatelessWidget {
             ),
           ),
           Container(
-            width: 70,
-            height: 70,
-            margin: const EdgeInsets.only(bottom: 10),
+            width: 56,
+            height: 56,
+            margin: const EdgeInsets.only(bottom: 5),
             decoration: BoxDecoration(
               gradient: AppColors.virtualGradient,
               shape: BoxShape.circle,
@@ -65,13 +65,13 @@ class CustomBottomNavigationBar extends StatelessWidget {
                   color: AppColors.getPrimaryColor(
                     isDark,
                   ).withValues(alpha: 0.3),
-                  blurRadius: 8,
-                  offset: const Offset(0, 4),
+                  blurRadius: 6,
+                  offset: const Offset(0, 3),
                 ),
               ],
             ),
             child: IconButton(
-              icon: const Icon(Icons.people, size: 32, color: Colors.white),
+              icon: const Icon(Icons.people, size: 26, color: Colors.white),
               onPressed: () => onTabSelected(0),
             ),
           ),

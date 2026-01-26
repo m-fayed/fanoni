@@ -24,7 +24,7 @@ class NotificationService {
 
     try {
       await _notificationsPlugin.initialize(
-        initializationSettings,
+        settings: initializationSettings,
         onDidReceiveNotificationResponse: (details) {
           // Handle click
         },
@@ -72,10 +72,10 @@ class NotificationService {
 
     try {
       await _notificationsPlugin.show(
-        id,
-        title,
-        body,
-        details,
+        id: id,
+        title: title,
+        body: body,
+        notificationDetails: details,
         payload: payload,
       );
     } catch (e) {
@@ -85,7 +85,7 @@ class NotificationService {
 
   Future<void> cancelNotification(int id) async {
     try {
-      await _notificationsPlugin.cancel(id);
+      await _notificationsPlugin.cancel(id: id);
     } catch (e) {
       // فشل إلغاء الإشعار
     }

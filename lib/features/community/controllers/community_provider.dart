@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:sanaa_artl/features/community/data/community_repository.dart';
 import 'package:sanaa_artl/features/community/data/community_repository_impl.dart';
 import 'package:sanaa_artl/features/community/models/post.dart';
+import 'package:sanaa_artl/database/database_helper.dart';
 
 /// CommunityProvider - مزود بيانات المجتمع (Controller في MVC)
 /// يدير المنشورات والتعليقات والإعجابات عبر المستودع
@@ -53,7 +54,34 @@ class CommunityProvider with ChangeNotifier {
       (failure) {
         // Handle error
       },
-      (posts) {
+      (posts) async {
+        // استعادة حالة الإعجابات المحفوظة من قاعدة البيانات
+        final savedLikes = await DatabaseHelper.instance.getAllCommentLikes();
+        
+        for (var post in posts) {
+          for (int i = 0; i < post.comments.length; i++) {
+            final comment = post.comments[i];
+            final savedLike = savedLikes.firstWhere(
+              (like) =>
+                  like['post_id'] == post.id && like['comment_id'] == comment.id,
+              orElse: () => {},
+            );
+
+            if (savedLike.isNotEmpty) {
+              // تحديث حالة الإعجاب والعدد من قاعدة البيانات
+              final updatedComment = Comment(
+                id: comment.id,
+                author: comment.author,
+                content: comment.content,
+                timestamp: comment.timestamp,
+                isLiked: savedLike['is_liked'] == 1,
+                likesCount: savedLike['likes_count'] ?? 0,
+              );
+              post.comments[i] = updatedComment;
+            }
+          }
+        }
+
         _posts = posts;
         notifyListeners();
       },
@@ -79,6 +107,44 @@ class CommunityProvider with ChangeNotifier {
         );
         notifyListeners();
       },
+    );
+  }
+
+  /// تبديل الإعجاب بالتعليق
+  Future<void> toggleLikeComment(String postId, String commentId) async {
+    final postIndex = _posts.indexWhere((p) => p.id == postId);
+    if (postIndex == -1) return;
+
+    final post = _posts[postIndex];
+    final commentIndex = post.comments.indexWhere((c) => c.id == commentId);
+    if (commentIndex == -1) return;
+
+    final comment = post.comments[commentIndex];
+    
+    // تبديل حالة الإعجاب محلياً
+    final updatedComment = Comment(
+      id: comment.id,
+      author: comment.author,
+      content: comment.content,
+      timestamp: comment.timestamp,
+      isLiked: !comment.isLiked,
+      likesCount: !comment.isLiked 
+          ? comment.likesCount + 1 
+          : comment.likesCount - 1,
+    );
+
+    final updatedComments = [...post.comments];
+    updatedComments[commentIndex] = updatedComment;
+
+    _posts[postIndex] = post.copyWith(comments: updatedComments);
+    notifyListeners();
+    
+    // حفظ الحالة في قاعدة البيانات
+    await DatabaseHelper.instance.saveCommentLike(
+      postId,
+      commentId,
+      updatedComment.isLiked,
+      updatedComment.likesCount,
     );
   }
 
@@ -143,6 +209,13 @@ class CommunityProvider with ChangeNotifier {
         }
       },
     );
+  }
+
+  /// إبلاغ عن تعليق
+  Future<void> reportComment(String commentId) async {
+    debugPrint('تم الإبلاغ عن التعليق: $commentId');
+    // TODO: Add API call to report comment
+    // يمكن إضافة رسالة تأكيد للمستخدم
   }
 
   // Helper for Date formatting

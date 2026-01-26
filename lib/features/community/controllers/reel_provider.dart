@@ -28,6 +28,7 @@ class ReelProvider with ChangeNotifier {
 
     try {
       await loadReels();
+      await loadFollowedUsers(); // تحميل المتابعات المحفوظة
       if (_reels.isEmpty) {
         await _generateDemoReels();
       }
@@ -56,6 +57,19 @@ class ReelProvider with ChangeNotifier {
       notifyListeners();
     } catch (e) {
       // Error loading reels
+    }
+  }
+
+  /// تحميل المستخدمين المتابعين من قاعدة البيانات
+  Future<void> loadFollowedUsers() async {
+    try {
+      final currentUserId = 'current_user'; // مؤقت
+      final followedUsers = await _followDao.getFollowedUsers(currentUserId);
+      _followedAuthorIds.clear();
+      _followedAuthorIds.addAll(followedUsers);
+      notifyListeners();
+    } catch (e) {
+      // Error loading followed users
     }
   }
 

@@ -72,4 +72,16 @@ class FollowDao {
       [userId],
     );
   }
+
+  /// الحصول على قائمة IDs من يتابعهم
+  Future<List<String>> getFollowedUsers(String userId) async {
+    final db = await _dbHelper.database;
+    final result = await db.query(
+      DatabaseConstants.tableFollowers,
+      columns: [DatabaseConstants.colFollowingId],
+      where: '${DatabaseConstants.colFollowerId} = ?',
+      whereArgs: [userId],
+    );
+    return result.map((row) => row[DatabaseConstants.colFollowingId] as String).toList();
+  }
 }

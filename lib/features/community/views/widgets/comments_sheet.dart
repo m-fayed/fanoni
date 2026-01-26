@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:sanaa_artl/core/themes/app_colors.dart';
 import 'package:sanaa_artl/features/community/controllers/community_provider.dart';
 import 'package:sanaa_artl/features/settings/controllers/theme_provider.dart';
+import 'package:sanaa_artl/features/profile/views/profile_view.dart';
 
 class CommentsSheet extends StatefulWidget {
   final String postId;
@@ -104,22 +105,34 @@ class _CommentsSheetState extends State<CommentsSheet> {
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              CircleAvatar(
-                                radius: 18,
-                                backgroundColor: Theme.of(
-                                  context,
-                                ).primaryColor.withOpacity(0.2),
-                                backgroundImage:
-                                    comment.author.profileImage.isNotEmpty
-                                    ? AssetImage(comment.author.profileImage)
-                                    : null,
-                                child: comment.author.profileImage.isEmpty
-                                    ? Icon(
-                                        Icons.person,
-                                        size: 18,
-                                        color: Theme.of(context).primaryColor,
-                                      )
-                                    : null,
+                              GestureDetector(
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => ProfilePage(
+                                        userId: comment.author.id,
+                                      ),
+                                    ),
+                                  );
+                                },
+                                child: CircleAvatar(
+                                  radius: 18,
+                                  backgroundColor: Theme.of(
+                                    context,
+                                  ).primaryColor.withOpacity(0.2),
+                                  backgroundImage:
+                                      comment.author.profileImage.isNotEmpty
+                                      ? AssetImage(comment.author.profileImage)
+                                      : null,
+                                  child: comment.author.profileImage.isEmpty
+                                      ? Icon(
+                                          Icons.person,
+                                          size: 18,
+                                          color: Theme.of(context).primaryColor,
+                                        )
+                                      : null,
+                                ),
                               ),
                               const SizedBox(width: 12),
                               Expanded(
@@ -128,13 +141,25 @@ class _CommentsSheetState extends State<CommentsSheet> {
                                   children: [
                                     Row(
                                       children: [
-                                        Text(
-                                          comment.author.name,
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 13,
-                                            color: AppColors.getTextColor(
-                                              isDark,
+                                        GestureDetector(
+                                          onTap: () {
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (context) => ProfilePage(
+                                                  userId: comment.author.id,
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                          child: Text(
+                                            comment.author.name,
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 13,
+                                              color: AppColors.getTextColor(
+                                                isDark,
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -166,30 +191,30 @@ class _CommentsSheetState extends State<CommentsSheet> {
                                         // زر الإعجاب
                                         InkWell(
                                           onTap: () {
-                                            // provider.toggleLikeComment(
-                                            //   comment.id,
-                                            // );
+                                            // TODO: Implement toggleLikeComment
                                           },
                                           child: Row(
                                             children: [
                                               _buildActionButton(
                                                 context,
-                                                icon: post.isLiked
+                                                icon: comment.isLiked
                                                     ? Icons.favorite
                                                     : Icons.favorite_border,
-                                                label: '${post.likesCount}',
-                                                color: post.isLiked
+                                                label: '${comment.likesCount}',
+                                                color: comment.isLiked
                                                     ? Colors.red
                                                     : null,
                                                 onTap: () {
-                                                  context
-                                                      .read<CommunityProvider>()
-                                                      .toggleLike(post.id);
+                                                  context.read<CommunityProvider>()
+                                                      .toggleLikeComment(
+                                                        widget.postId,
+                                                        comment.id,
+                                                      );
                                                 },
                                               ),
                                               const SizedBox(width: 4),
                                               Text(
-                                                '${post.likesCount}',
+                                                '${comment.likesCount}',
                                                 style: TextStyle(
                                                   fontSize: 12,
                                                   color: Colors.grey,
@@ -228,7 +253,91 @@ class _CommentsSheetState extends State<CommentsSheet> {
                                         // زر الإبلاغ
                                         InkWell(
                                           onTap: () {
-                                            // provider.reportComment(comment.id);
+                                            final screenContext = context;
+                                            showDialog(
+                                              context: context,
+                                              builder: (dialogContext) => AlertDialog(
+                                                title: const Text(
+                                                  'اختر سبب الإبلاغ',
+                                                  style: TextStyle(fontWeight: FontWeight.bold),
+                                                  textAlign: TextAlign.center,
+                                                ),
+                                                content: Column(
+                                                  mainAxisSize: MainAxisSize.min,
+                                                  children: [
+                                                    ListTile(
+                                                      leading: const Icon(Icons.block, color: Colors.red),
+                                                      title: const Text('محتوى غير لائق'),
+                                                      onTap: () {
+                                                        screenContext.read<CommunityProvider>().reportComment(comment.id);
+                                                        Navigator.pop(dialogContext);
+                                                        Future.delayed(const Duration(milliseconds: 100), () {
+                                                          showDialog(
+                                                            context: screenContext,
+                                                            builder: (confirmContext) => AlertDialog(
+                                                              title: const Text('تم الإبلاغ'),
+                                                              content: const Text('شكراً لك على الإبلاغ عن هذا التعليق'),
+                                                              actions: [
+                                                                TextButton(
+                                                                  onPressed: () => Navigator.pop(confirmContext),
+                                                                  child: const Text('حسناً'),
+                                                                ),
+                                                              ],
+                                                            ),
+                                                          );
+                                                        });
+                                                      },
+                                                    ),
+                                                    ListTile(
+                                                      leading: const Icon(Icons.warning, color: Colors.orange),
+                                                      title: const Text('سرقة حقوق ملكية'),
+                                                      onTap: () {
+                                                        screenContext.read<CommunityProvider>().reportComment(comment.id);
+                                                        Navigator.pop(dialogContext);
+                                                        Future.delayed(const Duration(milliseconds: 100), () {
+                                                          showDialog(
+                                                            context: screenContext,
+                                                            builder: (confirmContext) => AlertDialog(
+                                                              title: const Text('تم الإبلاغ'),
+                                                              content: const Text('شكراً لك على الإبلاغ عن هذا التعليق'),
+                                                              actions: [
+                                                                TextButton(
+                                                                  onPressed: () => Navigator.pop(confirmContext),
+                                                                  child: const Text('حسناً'),
+                                                                ),
+                                                              ],
+                                                            ),
+                                                          );
+                                                        });
+                                                      },
+                                                    ),
+                                                    ListTile(
+                                                      leading: const Icon(Icons.more_horiz, color: Colors.grey),
+                                                      title: const Text('آخر'),
+                                                      onTap: () {
+                                                        screenContext.read<CommunityProvider>().reportComment(comment.id);
+                                                        Navigator.pop(dialogContext);
+                                                        Future.delayed(const Duration(milliseconds: 100), () {
+                                                          showDialog(
+                                                            context: screenContext,
+                                                            builder: (confirmContext) => AlertDialog(
+                                                              title: const Text('تم الإبلاغ'),
+                                                              content: const Text('شكراً لك على الإبلاغ عن هذا التعليق'),
+                                                              actions: [
+                                                                TextButton(
+                                                                  onPressed: () => Navigator.pop(confirmContext),
+                                                                  child: const Text('حسناً'),
+                                                                ),
+                                                              ],
+                                                            ),
+                                                          );
+                                                        });
+                                                      },
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            );
                                           },
                                           child: Row(
                                             children: const [
@@ -289,11 +398,14 @@ class _CommentsSheetState extends State<CommentsSheet> {
                     ),
                     child: TextField(
                       controller: _commentController,
+                      textDirection: TextDirection.rtl,
+                      textAlign: TextAlign.right,
                       style: TextStyle(
                         color: isDark ? Colors.white : Colors.black,
                       ),
                       decoration: InputDecoration(
                         hintText: 'أكتب تعليقاً...',
+                        hintTextDirection: TextDirection.rtl,
                         hintStyle: TextStyle(color: Colors.grey),
                         border: InputBorder.none,
                       ),
@@ -328,11 +440,11 @@ class _CommentsSheetState extends State<CommentsSheet> {
       onTap: onTap,
       child: Row(
         children: [
-          Icon(icon, color: contentColor, size: 20),
-          const SizedBox(width: 6),
+          Icon(icon, size: 16, color: contentColor),
+          const SizedBox(width: 4),
           Text(
             label,
-            style: TextStyle(color: contentColor, fontWeight: FontWeight.w500),
+            style: TextStyle(fontSize: 12, color: contentColor),
           ),
         ],
       ),

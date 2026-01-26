@@ -55,7 +55,7 @@ dependencies:
   flutter_local_notifications: any
   flutter_localization: any
   responsive_framework: any
-  file_picker: any
+  file_picker: ^8.0.0
   intl_phone_field: any
   mailer: any
   country_code_picker: any

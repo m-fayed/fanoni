@@ -75,12 +75,16 @@ class Comment {
   final User author;
   final String content;
   final DateTime timestamp;
+  final bool isLiked;
+  final int likesCount;
 
   Comment({
     required this.id,
     required this.author,
     required this.content,
     required this.timestamp,
+    this.isLiked = false,
+    this.likesCount = 0,
   });
 
   factory Comment.fromJson(Map<String, dynamic> json) {
@@ -91,6 +95,8 @@ class Comment {
       timestamp: DateTime.parse(
         json['timestamp'] ?? DateTime.now().toIso8601String(),
       ),
+      isLiked: json['isLiked'] ?? false,
+      likesCount: json['likesCount'] ?? 0,
     );
   }
 }

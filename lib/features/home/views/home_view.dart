@@ -37,13 +37,39 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   int _currentIndex = 0;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  
+  // للتحكم في الـ hide/show
+  bool _showAppBarAndNav = true;
+  double _lastScrollPosition = 0;
 
   // أضف متغير لحفظ حالة الفلاتر
   FilterConfig? _currentFilters;
 
+  late List<Widget> _pages;
+
   @override
   void initState() {
     super.initState();
+    
+    // هيّئ الصفحات
+    _pages = [
+      const CommunityPage(),
+      const ComingSoonPage(
+        featureName: 'الريلزات',
+        description:
+            'أكاديمية فنوني قيد التطوير\nسيتم إطلاقها قريباً مع دورات ومحاضرات فنية متنوعة',
+        icon: Icons.school_rounded,
+      ),
+      const ExhibitionHomePage(),
+      const ComingSoonPage(
+        featureName: 'متجر',
+        description:
+            'متجر الأعمال الفنية قيد التطوير\nسيتم إطلاقه قريباً مع مجموعة رائعة من اللوحات والمنتجات الفنية',
+        icon: Icons.store_rounded,
+      ),
+      const ChatHubView(),
+    ];
+    
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final productProvider = Provider.of<ProductProvider>(
         context,
@@ -63,6 +89,39 @@ class _HomePageState extends State<HomePage> {
         body: 'تم تفعيل نظام الإشعارات والمزامنة الذكي بنجاح.',
       );
     });
+  }
+
+  void _handleScroll(ScrollNotification notification) {
+    final currentScroll = notification.metrics.pixels;
+    final difference = currentScroll - _lastScrollPosition;
+    
+    // إذا كان المستخدم يتوقف (velocity قريب من 0)
+    if (notification is ScrollEndNotification) {
+      if (!_showAppBarAndNav) {
+        setState(() {
+          _showAppBarAndNav = true;
+        });
+      }
+      return;
+    }
+
+    if (difference > 10) {
+      // التمرير للأسفل
+      if (_showAppBarAndNav) {
+        setState(() {
+          _showAppBarAndNav = false;
+        });
+      }
+    } else if (difference < -10) {
+      // التمرير للأعلى
+      if (!_showAppBarAndNav) {
+        setState(() {
+          _showAppBarAndNav = true;
+        });
+      }
+    }
+
+    _lastScrollPosition = currentScroll;
   }
 
   // دالة لفتح صفحة البحث الكاملة
@@ -137,24 +196,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  final List<Widget> _pages = [
-    const CommunityPage(),
-    const ComingSoonPage(
-      featureName: 'الريلزات',
-      description:
-          'أكاديمية فنوني قيد التطوير\nسيتم إطلاقها قريباً مع دورات ومحاضرات فنية متنوعة',
-      icon: Icons.school_rounded,
-    ),
-    const ExhibitionHomePage(),
-    const ComingSoonPage(
-      featureName: 'متجر',
-      description:
-          'متجر الأعمال الفنية قيد التطوير\nسيتم إطلاقه قريباً مع مجموعة رائعة من اللوحات والمنتجات الفنية',
-      icon: Icons.store_rounded,
-    ),
-    const ChatHubView(),
-  ];
-
   void _openDrawer() {
     _scaffoldKey.currentState?.openDrawer();
   }
@@ -197,75 +238,82 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: AppColors.getBackgroundColor(isDark),
-      appBar: AppBar(
-        elevation: 1,
-        backgroundColor: AppColors.getCardColor(isDark),
-        leading: IconButton(
-          icon: Icon(
-            Icons.menu,
-            color: AppColors.getPrimaryColor(isDark),
-            size: 28,
-          ),
-          onPressed: _openDrawer,
-        ),
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'فــــنــــونـــــــــــي',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: AppColors.getTextColor(isDark),
-              ),
-            ),
-          ],
-        ),
-        centerTitle: false,
-        actions: [
-          // زر إعادة تعيين الفلاتر إذا كان هناك فلاتر نشطة
-          if (_currentFilters != null)
-            IconButton(
+      appBar: PreferredSize(
+        preferredSize: Size.fromHeight(_showAppBarAndNav ? 56.0 : 0.0),
+        child: AnimatedOpacity(
+          opacity: _showAppBarAndNav ? 1.0 : 0.0,
+          duration: const Duration(milliseconds: 200),
+          child: AppBar(
+            elevation: 1,
+            backgroundColor: AppColors.getCardColor(isDark),
+            leading: IconButton(
               icon: Icon(
-                Icons.filter_alt_off,
-                color: AppColors.getSubtextColor(isDark),
-                size: 22,
-              ),
-              onPressed: _resetFilters,
-              tooltip: 'إعادة تعيين الفلاتر',
-            ),
-
-          // زر البحث (يفتح صفحة كاملة)
-          IconButton(
-            icon: Icon(
-              Icons.search,
-              color: AppColors.getPrimaryColor(isDark),
-              size: 28,
-            ),
-            onPressed: _openSearchPage,
-            tooltip: 'بحث',
-          ),
-
-          // زر الإشعارات
-          IconButton(
-            icon: Badge(
-              child: Icon(
-                Icons.notifications_none,
+                Icons.menu,
                 color: AppColors.getPrimaryColor(isDark),
                 size: 28,
               ),
+              onPressed: _openDrawer,
             ),
-            onPressed: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const NotificationsView(),
+            title: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'فــــنــــونـــــــــــي',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.getTextColor(isDark),
+                  ),
                 ),
-              );
-            },
-            tooltip: 'الإشعارات',
+              ],
+            ),
+            centerTitle: false,
+            actions: [
+              // زر إعادة تعيين الفلاتر إذا كان هناك فلاتر نشطة
+              if (_currentFilters != null)
+                IconButton(
+                  icon: Icon(
+                    Icons.filter_alt_off,
+                    color: AppColors.getSubtextColor(isDark),
+                    size: 22,
+                  ),
+                  onPressed: _resetFilters,
+                  tooltip: 'إعادة تعيين الفلاتر',
+                ),
+
+              // زر البحث (يفتح صفحة كاملة)
+              IconButton(
+                icon: Icon(
+                  Icons.search,
+                  color: AppColors.getPrimaryColor(isDark),
+                  size: 28,
+                ),
+                onPressed: _openSearchPage,
+                tooltip: 'بحث',
+              ),
+
+              // زر الإشعارات
+              IconButton(
+                icon: Badge(
+                  child: Icon(
+                    Icons.notifications_none,
+                    color: AppColors.getPrimaryColor(isDark),
+                    size: 28,
+                  ),
+                ),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const NotificationsView(),
+                    ),
+                  );
+                },
+                tooltip: 'الإشعارات',
+              ),
+            ],
           ),
-        ],
+        ),
       ),
       drawer: SideDrawer(
         onProfilePressed: _navigateToProfile,
@@ -414,14 +462,27 @@ class _HomePageState extends State<HomePage> {
           );
         },
       ),
-      body: _pages[_currentIndex],
-      bottomNavigationBar: CustomBottomNavigationBar(
-        currentIndex: _currentIndex,
-        onTabSelected: (index) {
-          setState(() {
-            _currentIndex = index;
-          });
+      body: NotificationListener<ScrollNotification>(
+        onNotification: (ScrollNotification notification) {
+          _handleScroll(notification);
+          return false;
         },
+        child: _pages[_currentIndex],
+      ),
+      bottomNavigationBar: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        height: _showAppBarAndNav ? 65 : 0,
+        child: _showAppBarAndNav
+            ? CustomBottomNavigationBar(
+                currentIndex: _currentIndex,
+                onTabSelected: (index) {
+                  setState(() {
+                    _currentIndex = index;
+                    _showAppBarAndNav = true; // أظهر الـ AppBar والـ Nav عند التبديل
+                  });
+                },
+              )
+            : const SizedBox.shrink(),
       ),
     );
   }
